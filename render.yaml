@@ -1,0 +1,51 @@
+
+
+
+# Render Blueprint for the Distributed Task Queue Visualizer.
+#
+# Two deployment shapes are provided:
+#   1) A single unified web service (RUN_MODE=all) that serves the UI, the REST
+#      + WebSocket API, and runs the worker pool in-process. This is the
+#      simplest free-tier setup — just deploy this one service.
+#   2) (Optional) A split setup: a web service (RUN_MODE=api) plus a dedicated
+#      background worker (RUN_MODE=worker). Uncomment the worker block below and
+#      switch the web service RUN_MODE to `api` to scale workers independently.
+#
+# State lives entirely in external Upstash Redis, so services are stateless and
+# free-tier friendly.
+
+services:
+  # ----- Unified web + worker service (recommended for free tier) -----
+  - type: web
+    name: dtq-app
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: RUN_MODE
+        value: all
+      - key: REDIS_URL
+        sync: false # set to your Upstash rediss:// URL in the dashboard
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: WORKER_NAMES
+        value: Worker-A,Worker-B,Worker-C
+      - key: FRONTEND_DIST
+        value: /app/frontend_dist
+
+  # ----- Optional dedicated background worker (uncomment to split) -----
+  # - type: worker
+  #   name: dtq-workers
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile
+  #   plan: free
+  #   dockerCommand: python worker_main.py
+  #   envVars:
+  #     - key: RUN_MODE
+  #       value: worker
+  #     - key: REDIS_URL
+  #       sync: false
+  #     - key: WORKER_NAMES
+  #       value: Worker-A,Worker-B,Worker-C

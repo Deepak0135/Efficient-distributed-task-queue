@@ -1,0 +1,30 @@
+
+
+version: "3.9"
+
+# Local development stack: Redis + unified app (API + workers + UI).
+# Usage:  docker compose up --build   ->  http://localhost:8000
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - redis
+    environment:
+      REDIS_URL: redis://redis:6379
+      RUN_MODE: all
+      CORS_ORIGINS: "*"
+      WORKER_NAMES: Worker-A,Worker-B,Worker-C
+      FRONTEND_DIST: /app/frontend_dist
+    ports:
+      - "8000:8000"
+
+
